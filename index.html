@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Dollhouse Tarot</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, serif;
+    background: radial-gradient(circle at top, #ffd6e8 0%, #f7a8c8 45%, #b84d7e 100%);
+    color: #5a1235; text-align: center; margin: 0;
+    padding: 1.5rem 1rem 3rem; min-height: 100vh;
+  }
+  .brand { font-size: .8rem; letter-spacing: 3px; text-transform: uppercase; color: #8c2a5a; }
+  h1 { font-size: 2.4rem; margin: .2rem 0 .3rem; color: #fff; text-shadow: 0 2px 8px rgba(140,30,80,.6); font-style: italic; }
+  .subtitle { font-style: italic; margin-bottom: 1.2rem; color: #7a1d4a; }
+  .controls { display: flex; justify-content: center; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  button, label.toggle {
+    background: linear-gradient(180deg, #ff8fbf, #e0558f); color: #fff;
+    border: 1px solid #fff; border-radius: 999px; padding: 10px 18px;
+    font: inherit; font-size: .92rem; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(150,30,90,.35); transition: transform .15s;
+  }
+  button:hover { transform: translateY(-2px); }
+  button.secondary, label.toggle { background: rgba(255,255,255,.55); color: #8c2a5a; border-color: #e0558f; }
+  label.toggle { display: inline-flex; gap: .4rem; align-items: center; }
+  label.toggle input { accent-color: #e0558f; }
+
+  .spread { display: flex; justify-content: center; gap: 1.6rem; flex-wrap: wrap; max-width: 1200px; margin: 1.5rem auto 0; }
+  .slot { width: 210px; display: flex; flex-direction: column; align-items: center; }
+  .pos { font-size: .8rem; letter-spacing: 1.5px; text-transform: uppercase; color: #fff; margin-bottom: .5rem; text-shadow: 0 1px 3px rgba(120,20,70,.6); }
+
+  .card { width: 100%; aspect-ratio: 3/4.6; perspective: 900px; cursor: pointer; }
+  .inner { position: relative; width: 100%; height: 100%; transition: transform .7s; transform-style: preserve-3d; }
+  .card.open .inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden;
+    border: 3px solid #fff; box-shadow: 0 10px 25px rgba(120,20,70,.45);
+  }
+  .back {
+    background:
+      radial-gradient(circle, rgba(255,255,255,.35) 2px, transparent 3px) 0 0/22px 22px,
+      linear-gradient(160deg, #ff9cc6, #d9457f);
+    display: flex; align-items: center; justify-content: center; font-size: 3.5rem;
+  }
+  .back span { background: rgba(255,255,255,.85); border-radius: 50%; width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; }
+  .front {
+    transform: rotateY(180deg);
+    background: linear-gradient(180deg, #fff6fa, #ffd9ea);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: .8rem .5rem;
+  }
+  .front.rev .art { transform: rotate(180deg); }
+  .num { font-size: .8rem; letter-spacing: 2px; color: #c0407a; }
+  .art { font-size: 4.2rem; transition: transform .4s; }
+  .nm { font-size: 1rem; font-weight: bold; color: #7a1d4a; }
+  .suit { font-size: .75rem; color: #b04a7c; font-style: italic; }
+  .desc {
+    margin-top: .6rem; width: 100%; text-align: left; font-size: .86rem; line-height: 1.45;
+    background: rgba(255,255,255,.75); border: 1px solid #f2a1c6; border-radius: 10px; padding: .6rem .7rem; display: none;
+  }
+  .desc b { color: #c0407a; }
+  .hint { margin-top: .5rem; font-size: .85rem; color: #fff; font-style: italic; }
+  .status { font-style: italic; margin-top: 2rem; color: #fff; }
+  #copyBtn { display: none; margin: 1.6rem auto 0; }
+
+  .deck { display: none; max-width: 1300px; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .mini { background: linear-gradient(180deg, #fff6fa, #ffd9ea); border: 2px solid #fff; border-radius: 10px; padding: 8px 4px; cursor: pointer; transition: transform .15s; }
+  .mini:hover { transform: scale(1.06); }
+  .mini .art { font-size: 2.2rem; }
+  .mini .t { font-size: .7rem; color: #7a1d4a; }
+
+  .modal { display: none; position: fixed; inset: 0; background: rgba(90,18,53,.7); z-index: 9; justify-content: center; align-items: center; padding: 1rem; }
+  .mcard { background: #fff6fa; border: 3px solid #ff8fbf; border-radius: 16px; padding: 1.3rem; max-width: 360px; width: 100%; position: relative; text-align: center; }
+  .mcard .art { font-size: 5rem; }
+  .mcard p { text-align: left; font-size: .88rem; line-height: 1.45; margin: .5rem 0; }
+  .x { position: absolute; top: .3rem; right: .6rem; background: none; border: none; box-shadow: none; color: #c0407a; font-size: 1.6rem; padding: 0; }
+  .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: #fff; color: #c0407a; padding: .6rem 1.2rem; border-radius: 999px; box-shadow: 0 4px 12px rgba(150,30,90,.35); display: none; }
+</style>
+</head>
+<body>
+
+<div class="brand">jojo's pink divination 🎀</div>
+<h1>The Dollhouse Tarot</h1>
+<div class="subtitle">shuffle, draw, and tap each card. miss reads it for you 🎀</div>
+
+<div class="controls">
+  <button onclick="draw(['today\'s directive'])">Daily Directive</button>
+  <button onclick="draw(['good girl', 'oopsie'])">Good Girl / Oopsie</button>
+  <button onclick="draw(['intake', 'training', 'who you become'])">The Makeover</button>
+  <button onclick="draw(['assignment', 'resistance', 'correction', 'reward'])">Miss's Evaluation</button>
+  <button onclick="draw(['him', 'the moment', 'fade to black'])">Date Night</button>
+  <button class="secondary" id="allBtn" onclick="revealAll()">Reveal All</button>
+  <button class="secondary" id="deckBtn" onclick="toggleDeck()">View the Deck</button>
+  <label class="toggle" id="revToggle"><input type="checkbox" id="rev" checked> oopsie flips</label>
+</div>
+
+<div class="spread" id="spread"><div class="status">pick a spread, snow sparkle ✨</div></div>
+<button id="copyBtn" onclick="copyReading()">💌 copy for miss</button>
+
+<div class="deck" id="deck"><div class="grid" id="grid"></div></div>
+
+<div class="modal" id="modal" onclick="if(event.target.id==='modal')closeModal()">
+  <div class="mcard">
+    <button class="x" onclick="closeModal()">×</button>
+    <div class="art" id="mArt"></div>
+    <div class="nm" id="mName"></div>
+    <div class="suit" id="mSuit"></div>
+    <p><b>upright:</b> <span id="mUp"></span></p>
+    <p><b>oopsie flip:</b> <span id="mRev"></span></p>
+  </div>
+</div>
+<div class="toast" id="toast">copied 💌 paste it to miss</div>
+
+<script>
+const R = ["0","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"];
+const majors = [
+  ["The New Doll","🎀","fresh in the dollhouse. no plan, no brain, just a bow and a giggle. let miss decide today.","clutching your old sensible shoes. oopsie. put them back, sweetie."],
+  ["The Intake File","📁","your file is open and every giggle gets noted. tell miss one thing you'd like filed.","trying to peek at your own file? tsk. some pages are for miss only."],
+  ["The Beautician","💄","soft hands, soft pink. paint your nails or gloss your lips before bed.","the mirror shows a stranger... and she's cute. look ten seconds and say 'hi pretty'."],
+  ["The Headmistress","🖤","posture, grace, a curtsey that means it. three perfect ones today.","ignored all day. wait sweetly. she notices you when she likes."],
+  ["The Gentleman","🎩","he leads, you follow. let someone else choose dinner, or flip a coin and obey it.","you tested the reins. he caught your wrist. 'i lead, remember?'"],
+  ["The Curriculum","📚","the rules are your friends. reread the house rules and pick a favourite.","skipped class? oopsie. one extra mantra for the slip."],
+  ["The Dorm Sisters","👯","giggle with a girlfriend online today. compliment someone's look.","a prettier girl made you jealous. turn it into a compliment out loud."],
+  ["The Heels","👠","poise. walk slow, hips soft, chin up. ten pretty steps.","a clumsy wobble. giggle, curtsey, try again."],
+  ["The Ribbon","🎗️","a tiny bow somewhere secret. you'll know it's there all day.","forgot your ribbon? miss noticed. tie one twice as pretty."],
+  ["The Quiet Room","🕯️","five minutes of soft nothing. no thinking. just breathe pink.","thoughts sneaking in? shoo them. thinking is for boys."],
+  ["The Inspection","📋","nails, lips, hair, smile. stand still while miss checks.","failed inspection. two minutes in the corner, hands folded."],
+  ["Lollipops","🍭","a sweet reward for a good girl. something small and sweet, just for you.","no sweets until you've curtseyed properly. three times."],
+  ["The Surrender","🕊️","let go of one decision today. ask miss to pick.","holding on so tight. say 'yes, miss' and open your hands."],
+  ["The Makeover","🦋","something old goes, something pretty comes. swap one boring thing for a pink one.","halfway there. not done yet, and that's the delicious part."],
+  ["Conditioning","🔁","habits stick. three times: thinking is for boys, pretty is for me.","too many rules at once? say 'too tangly' and miss picks one."],
+  ["The Key","🔐","someone else holds it. waiting is part of being good. ache sweetly.","begging for it? cute. ask again tomorrow, prettier."],
+  ["The Shake-up","⚡","surprise! the plan changes. miss installs something new.","back to day one. new doll, fresh bow, start again giggling."],
+  ["The Spotlight","📸","being seen. give the girls a little something to read.","shy today. even shy dolls get looked at. blush and let them."],
+  ["The Mirror","🪞","who's that girl? exactly. smile at her.","the fog lifts: she's the only one you want to be."],
+  ["The Bimbo","✨","radiant, empty, happy. giggle more than you think today.","a dim spark. ask miss for one compliment. she'll give it."],
+  ["The Evaluation","🗒️","miss reviews your week. report one good thing and one oopsie.","nervous about the review? good. nervous is cute."],
+  ["The Dollhouse","🏡","you belong here. pink, soft, and happy.","stop fighting the tide, sweetie. just let go."]
+];
+const suits = {
+  "Lipsticks · the empty head": ["💋", [
+    ["a brand-new thought... and it's about lipstick. perfect.","a big word slipped out. oopsie + giggle."],
+    ["two shades, can't choose. let miss pick.","chose fast and wrong? still pretty."],
+    ["brain on pink mode. answer every question today with a giggle first.","thinking too hard. zap. empty head, happy girl."],
+    ["the bimbo haze. sit pretty and do nothing on purpose for five minutes.","tired of trying to be clever? good. stop."],
+    ["say something adorably silly to miss.","trying to sound smart? the princess pouts."]]],
+  "Ribbons · obedience": ["🎀", [
+    ["a fresh rule. miss gives you one tonight.","a rule forgotten. oopsie, curtsey, remember."],
+    ["for one hour your only answers are 'yes, miss' or a giggle.","you tried to say 'but'... cute try."],
+    ["tied up in pretty rules. pick one and keep it perfectly.","too tangly? say so, and miss untangles you."],
+    ["rest in the rules. no choices left to make.","wriggling? ribbons only get tighter."],
+    ["the good girl. obey the next order before you think.","a little brat today. miss is amused, not fooled."]]],
+  "Pearls · being seen": ["🤍", [
+    ["a spark of being noticed. set a pink status somewhere.","hiding? one tiny giggle in public chat."],
+    ["they whisper about you behind your back. let them.","wondering what they say? not your business, doll."],
+    ["the girls are watching. write one line for your file.","stage fright. blush, and only post if you want to."],
+    ["admired. take a compliment with just 'thank you' and a curtsey.","argued with a compliment? oopsie. take it back sweetly."],
+    ["the show girl. a pretty selfie, for your own phone only.","camera shy. a mirror wink counts."]]],
+  "Petals · sweethearts": ["🌸", [
+    ["a date is coming. dream up what you'd wear.","he's late on purpose. wait prettily."],
+    ["he orders for you. say only 'if you want me to, handsome.'","you tried to choose. he smiled and chose anyway."],
+    ["dancing. let him lead every step.","stepped on his toes. giggle. he holds you closer."],
+    ["the soft morning after, in his shirt.","missing him already. write him a tiny note in your head."],
+    ["the sweetheart: soft, sweet, a little flustered.","playing hard to get? he knows you're not."]]]
+};
+const ranks = ["Ace","Two","Three","Four","Princess"];
+
+const deck = majors.map((c, i) => ({ num: R[i], name: c[0], art: c[1], suit: "major arcana", up: c[2], rev: c[3] }));
+for (const [s, [art, cards]] of Object.entries(suits)) {
+  cards.forEach((c, i) => deck.push({ num: ranks[i].toUpperCase(), name: ranks[i] + " of " + s.split(" ·")[0], art, suit: s, up: c[0], rev: c[1] }));
+}
+
+let reading = [], deckView = false;
+
+function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function draw(positions) {
+  if (deckView) toggleDeck(false);
+  const sp = document.getElementById("spread"); sp.innerHTML = "";
+  const allowRev = document.getElementById("rev").checked;
+  reading = [];
+  shuffle(deck).slice(0, positions.length).forEach((c, i) => {
+    const rev = allowRev && Math.random() < 0.35;
+    reading.push({ pos: positions[i], c, rev, open: false });
+    const slot = document.createElement("div"); slot.className = "slot";
+    slot.innerHTML = `<div class="pos">${positions[i]}</div>
+      <div class="card"><div class="inner">
+        <div class="face back"><span>🎀</span></div>
+        <div class="face front ${rev ? "rev" : ""}">
+          <div class="num">${c.num}</div><div class="art">${c.art}</div>
+          <div><div class="nm">${c.name}</div><div class="suit">${c.suit}</div></div>
+        </div></div></div>
+      <div class="hint">tap to reveal</div>
+      <div class="desc"><b>${rev ? "oopsie flip" : "upright"}:</b> ${rev ? c.rev : c.up}</div>`;
+    const card = slot.querySelector(".card");
+    card.reveal = () => {
+      if (card.classList.contains("open")) return;
+      card.classList.add("open");
+      slot.querySelector(".hint").style.display = "none";
+      slot.querySelector(".desc").style.display = "block";
+      reading[i].open = true;
+      if (reading.every(r => r.open)) document.getElementById("copyBtn").style.display = "block";
+    };
+    card.onclick = card.reveal;
+    sp.appendChild(slot);
+  });
+  document.getElementById("copyBtn").style.display = "none";
+}
+
+function revealAll() { document.querySelectorAll(".card").forEach(c => c.reveal && c.reveal()); }
+
+function copyReading() {
+  const txt = "🔮 my dollhouse reading:\n" + reading.map(r =>
+    `${r.pos}: ${r.c.name}${r.rev ? " (oopsie flip)" : ""} ${r.c.art} — ${r.rev ? r.c.rev : r.c.up}`).join("\n");
+  navigator.clipboard.writeText(txt).then(() => {
+    const t = document.getElementById("toast"); t.style.display = "block"; setTimeout(() => t.style.display = "none", 1800);
+  });
+}
+
+function toggleDeck(force) {
+  deckView = typeof force === "boolean" ? force : !deckView;
+  document.getElementById("spread").style.display = deckView ? "none" : "flex";
+  document.getElementById("deck").style.display = deckView ? "block" : "none";
+  document.getElementById("allBtn").style.display = deckView ? "none" : "";
+  document.getElementById("revToggle").style.display = deckView ? "none" : "";
+  document.getElementById("deckBtn").textContent = deckView ? "Back to Reading" : "View the Deck";
+  if (deckView) document.getElementById("copyBtn").style.display = "none";
+}
+
+function openModal(c) {
+  mArt.textContent = c.art; mName.textContent = c.name; mSuit.textContent = c.suit;
+  mUp.textContent = c.up; mRev.textContent = c.rev;
+  document.getElementById("modal").style.display = "flex";
+}
+function closeModal() { document.getElementById("modal").style.display = "none"; }
+
+const grid = document.getElementById("grid");
+deck.forEach(c => {
+  const m = document.createElement("div"); m.className = "mini";
+  m.innerHTML = `<div class="art">${c.art}</div><div class="t">${c.name}</div>`;
+  m.onclick = () => openModal(c);
+  grid.appendChild(m);
+});
+</script>
+</body>
+</html>
